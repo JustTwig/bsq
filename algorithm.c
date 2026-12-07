@@ -1,0 +1,206 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   algorithm.c                                        :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: mboniato <mboniato@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/07 17:45:53 by mboniato          #+#    #+#             */
+/*   Updated: 2026/12/07 21:13:12 by mboniato         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include <stdlib.h>
+#include <unistd.h>
+typedef struct s_vec2
+{
+	int x;
+	int y;
+} t_vec2;
+
+int		doesCollide(t_vec2 minPos, t_vec2 maxPos, int sizeX, int sizeY, t_vec2 *obstacles, int numObstacles)
+{
+	int		index;
+	t_vec2	obstacle;
+
+	if (minPos.x < 0 || minPos.x >= sizeX || minPos.y < 0 || minPos.y >= sizeY)
+		return 1;
+	if (maxPos.x < 0 || maxPos.x >= sizeX || maxPos.y < 0 || maxPos.y >= sizeY)
+		return 1;
+	index = 0;
+	while (index < numObstacles)
+	{
+		obstacle = obstacles[index];
+		if (obstacle.x >= minPos.x && obstacle.y >= minPos.y
+				&& obstacle.x <= maxPos.x && obstacle.y <= maxPos.y)
+			return 1;
+		index++;
+	}
+	return 0;
+}
+
+void	expand_points(t_vec2 *minPoint, t_vec2 *maxPoint, t_vec2 *directions, int dir)
+{
+	if (dir <= 1)
+	{
+		maxPoint->x += directions[dir].x;
+		maxPoint->y += directions[dir].y;
+	}
+	else
+	{
+		minPoint->x += directions[dir].x;
+		minPoint->y += directions[dir].y;
+	}
+}
+int		parse_obstacles(char **input, t_vec2 *obstacles, int sizeX, int sizeY, char c_obstacle)
+{
+	int	index1;
+	int	index2;
+	int	numObstacles;
+
+	index1 = 0;
+	index2 = 0;
+	numObstacles = 0;
+	while (index1 < sizeX)
+	{
+		while (index2 < sizeY)
+		{
+			if (input[index1][index2] == c_obstacle)
+			{
+				obstacles[numObstacles] = (t_vec2){index1, index2};		
+				numObstacles++;
+			}
+			index2 += 1;
+		}
+		index1 += 1;
+	}
+	return (numObstacles);
+}
+
+void	write_double_pointer(char **str, int sizeX, int sizeY)
+{
+	int		index1;
+	int		index2;
+	char	c;
+
+	index1 = 0;
+	index2 = 0;
+	while (index1 < sizeX)
+	{
+		while (index2 < sizeY)
+		{
+			c = str[index1][index2];
+			write(1, &c, 1);
+			index2 += 1;
+		}
+		write(1, "\n", 1);
+		index1 += 1;
+	}
+}
+
+void	calculate(char **input, int sizeX, int sizeY, char c_empty, char c_obstacle, char c_full)
+{
+	t_vec2	directions[4];
+	int		numObstacles;
+	t_vec2	*obstacles;
+	int		currentObstacle;
+	int		currentDirection;
+	int		tempDirection;
+	t_vec2	minPoint;
+	t_vec2	maxPoint;
+	t_vec2	bestSquare[2];
+	t_vec2	previous[2];
+	int		expandMode;
+	int		isBigger;
+
+	if (sizeX > 10000 || sizeY > 10000)
+		return;
+	expandMode = 0;
+	currentObstacle = 0;
+	currentDirection = 0;
+	obstacles = malloc(sizeX * sizeY * sizeof(t_vec2));
+	if (obstacles == NULL)
+		return;
+	directions[0] = (t_vec2){0, 1};
+	directions[1] = (t_vec2){1, 0};
+	directions[2] = (t_vec2){0, -1};
+	directions[3] = (t_vec2){-1, 0};
+	numObstacles = parse_obstacles(input, obstacles, sizeX, sizeY, c_obstacle);
+	while (currentObstacle < numObstacles)
+	{
+		if (currentDirection >= 4)
+		{
+			currentDirection = 0;
+			currentObstacle += 1;
+			if (currentObstacle > numObstacles)
+				break ;
+			minPoint = (t_vec2){obstacles[currentObstacle].x + directions[currentDirection].x, obstacles[currentObstacle].y + directions[currentDirection].y};
+			maxPoint = minPoint;
+		}
+		if (currentObstacle > numObstacles)
+			return;
+		if (expandMode)
+		{
+			tempDirection = (currentDirection + 1) % 4;
+			if (tempDirection < 0)
+				tempDirection = 3;
+			previous[0] = minPoint;
+			previous[1] = maxPoint;
+			expand_points(&minPoint, &maxPoint, &*directions, tempDirection);
+			if (doesCollide(minPoint, maxPoint, sizeX, sizeY, obstacles, numObstacles))
+			{
+				minPoint = previous[0];
+				maxPoint = previous[1];
+				tempDirection = (currentDirection - 1) % 4;
+				if (tempDirection < 0)
+					tempDirection = 3;
+				expand_points(&minPoint, &maxPoint, &*directions, tempDirection);
+			}
+			expandMode = 0;
+		}
+		else
+		{
+			expand_points(&minPoint, &maxPoint, &*directions, currentDirection);
+			expandMode = 1;
+		}
+		if (doesCollide(minPoint, maxPoint, sizeX, sizeY, obstacles, numObstacles))
+		{
+			currentDirection += 1;
+			if (currentDirection >= 4)
+			{
+				currentDirection = 0;
+				currentObstacle += 1;
+			}
+			if (currentObstacle > numObstacles)
+				break ;
+
+			if (currentDirection >= 4)
+			{
+				currentDirection = 0;
+				currentObstacle += 1;
+				if (currentObstacle > numObstacles)
+					break ;
+				minPoint = (t_vec2){obstacles[currentObstacle].x + directions[currentDirection].x, obstacles[currentObstacle].y + directions[currentDirection].y};
+				maxPoint = minPoint;
+			}
+		}
+		if (maxPoint.x - minPoint.x == maxPoint.y - minPoint.y)
+		{
+			isBigger = maxPoint.x - minPoint.x > bestSquare->x - bestSquare->x;
+			if (isBigger ||
+				(maxPoint.x - minPoint.x == bestSquare[0].x - bestSquare[1].x && maxPoint.y > bestSquare[0].y) ||
+				(maxPoint.x - minPoint.x == bestSquare[0].x - bestSquare[1].x && maxPoint.y == bestSquare[0].y && minPoint.x < bestSquare[1].x))
+			{
+				bestSquare[0] = maxPoint;
+				bestSquare[1] = minPoint;
+			}
+		}	
+	}
+	write_double_pointer(input, sizeX, sizeY);
+	free(obstacles);
+}
+
+int main(void)
+{
+	calculate(, 10, 10, '.', '0', 'x');
+}
