@@ -220,15 +220,15 @@ int get_header(char *str, size_t len, t_map_data *map)
     return 1;
 }
 
-char* read_file (char *file_name, size_t *out_len)
+char* read_open_data (int file, size_t *out_len)
 {
+
     *out_len = 0;
     size_t i;
     size_t len;
     char buffer[4096];
     size_t cap = 16384;
     ssize_t n;
-    int file = open(file_name, O_RDONLY);
     if (file == -1)
         return NULL;
     
@@ -239,20 +239,12 @@ char* read_file (char *file_name, size_t *out_len)
     len = 0;
     if (str == NULL)
     {
-        close(file);
         return NULL;
     }
     n = read(file, buffer, sizeof(buffer));
-    if (n < 0)
+    if (n <= 0)
     {
         free(str);
-        close(file);
-        return NULL;
-    }
-    if (n == 0)
-    {
-        free(str);
-        close(file);
         return NULL;
     }
     while (n > 0)
@@ -263,7 +255,6 @@ char* read_file (char *file_name, size_t *out_len)
             if (cap > (((size_t)- 1) / 2))
             {
                 free(str);
-                close(file);
                 return NULL;
             }
             cap *= 2;
@@ -271,7 +262,6 @@ char* read_file (char *file_name, size_t *out_len)
             if (copy == NULL)
             {
                 free(str);
-                close(file);
                 return NULL;
             }
             while (i < len)
@@ -296,11 +286,9 @@ char* read_file (char *file_name, size_t *out_len)
     if (n < 0)
     {
         free(str);
-        close(file);
         return NULL;
     }
     str[len] = '\0';
-    close(file);
     *out_len = len;
     return str;
 }
@@ -319,17 +307,18 @@ int file_oprations_fully_complete(char *str, size_t len, t_map_data *map)
         }
         return 1;
 }
-
-int process_one_file(char *file_name)
+int process_fd(int file)
 {
     char *str;
     size_t len;
     t_map_data map;
+    
     map.grid = NULL;
-
-    str = read_file(file_name, &len);
+    str = read_open_data(file, &len);
     if (str == NULL)
         return 0;
+
+
     if (!file_oprations_fully_complete(str, len, &map))
         return 0;
     populate_grid(str, &map);
@@ -339,15 +328,41 @@ int process_one_file(char *file_name)
     return 1;
 }
 
+int process_one_file (char *file_name)
+{
+    int file;
+    int status;
+
+    file = open(file_name, O_RDONLY);
+    if (file == -1)
+        return 0;
+    status = process_fd(file);
+    close (file);
+    return status;
+
+}
+
 int main (int argc, char *argv[])
 {
-    if (argc != 2)
-        return 1;
-    if (!process_one_file(argv[1]))
+    int i;
+
+    i = 1;
+    if (argc == 1)
     {
-        write(1, "map error\n", 10);
-        return 1;
+        if(!process_fd(0))
+            write(1, "map error\n", 10);
     }
-    return (0);
+    else
+    {
+        while (i < argc)
+        {
+            if(!process_one_file(argv[i]))
+                write(1, "map error\n", 10);
+            if (argc > 2)
+                write(1, "\n", 1);
+            i++;
+        }
+    }
+    return 0;
 }
 
