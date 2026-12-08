@@ -6,7 +6,7 @@
 /*   By: mboniato <mboniato@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 17:45:53 by mboniato          #+#    #+#             */
-/*   Updated: 2026/12/07 21:13:12 by mboniato         ###   ########.fr       */
+/*   Updated: 2026/12/08 16:04:48 by mboniato         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -52,22 +52,21 @@ void	expand_points(t_vec2 *minPoint, t_vec2 *maxPoint, t_vec2 *directions, int d
 		minPoint->y += directions[dir].y;
 	}
 }
-int		parse_obstacles(char **input, t_vec2 *obstacles, int sizeX, int sizeY, char c_obstacle)
+int		count_obstacles(char **input, int sizeX, int sizeY, char c_obstacle)
 {
 	int	index1;
 	int	index2;
 	int	numObstacles;
 
 	index1 = 0;
-	index2 = 0;
 	numObstacles = 0;
 	while (index1 < sizeX)
 	{
+		index2 = 0;
 		while (index2 < sizeY)
 		{
 			if (input[index1][index2] == c_obstacle)
 			{
-				obstacles[numObstacles] = (t_vec2){index1, index2};		
 				numObstacles++;
 			}
 			index2 += 1;
@@ -76,7 +75,29 @@ int		parse_obstacles(char **input, t_vec2 *obstacles, int sizeX, int sizeY, char
 	}
 	return (numObstacles);
 }
+void	parse_obstacles(char **input, int sizeX, int sizeY, char c_obstacle, t_vec2 *obstacles)
+{
+	int	obstacleIndex;
+	int	index1;
+	int	index2;
 
+	obstacleIndex = 0;
+	index1 = 0;
+	while (index1 < sizeX)
+	{
+		index2 = 0;
+		while (index2 < sizeY)
+		{
+			if (input[index1][index2] == c_obstacle)
+			{
+				obstacles[obstacleIndex] = (t_vec2){index1, index2};		
+				obstacleIndex += 1;
+			}
+			index2 += 1;
+		}
+		index1 += 1;
+	}
+}
 void	write_double_pointer(char **str, int sizeX, int sizeY)
 {
 	int		index1;
@@ -84,9 +105,9 @@ void	write_double_pointer(char **str, int sizeX, int sizeY)
 	char	c;
 
 	index1 = 0;
-	index2 = 0;
 	while (index1 < sizeX)
 	{
+		index2 = 0;
 		while (index2 < sizeY)
 		{
 			c = str[index1][index2];
@@ -98,7 +119,7 @@ void	write_double_pointer(char **str, int sizeX, int sizeY)
 	}
 }
 
-void	calculate(char **input, int sizeX, int sizeY, char c_empty, char c_obstacle, char c_full)
+void	calculate(char **input, int sizeX, int sizeY, char *chars)
 {
 	t_vec2	directions[4];
 	int		numObstacles;
@@ -118,14 +139,14 @@ void	calculate(char **input, int sizeX, int sizeY, char c_empty, char c_obstacle
 	expandMode = 0;
 	currentObstacle = 0;
 	currentDirection = 0;
-	obstacles = malloc(sizeX * sizeY * sizeof(t_vec2));
-	if (obstacles == NULL)
-		return;
 	directions[0] = (t_vec2){0, 1};
 	directions[1] = (t_vec2){1, 0};
 	directions[2] = (t_vec2){0, -1};
 	directions[3] = (t_vec2){-1, 0};
-	numObstacles = parse_obstacles(input, obstacles, sizeX, sizeY, c_obstacle);
+	numObstacles = count_obstacles(input, sizeX, sizeY, chars[1]);
+	obstacles = malloc(numObstacles * sizeof(t_vec2));
+	if (obstacles == NULL)
+		return;
 	while (currentObstacle < numObstacles)
 	{
 		if (currentDirection >= 4)
@@ -202,5 +223,19 @@ void	calculate(char **input, int sizeX, int sizeY, char c_empty, char c_obstacle
 
 int main(void)
 {
-	calculate(, 10, 10, '.', '0', 'x');
+	char chars[] = {'.', 'o', 'x'};
+	char *input[] = {
+		"..........",
+		"..........",
+		"..........",
+		"..........",
+		"..........",
+		"..........",
+		"...o.....o",
+		"..........",
+		"....o.....",
+		".........."
+	};
+
+	calculate(input, 10, 10, chars);
 }
