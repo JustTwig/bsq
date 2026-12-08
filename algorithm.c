@@ -6,7 +6,7 @@
 /*   By: mboniato <mboniato@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 17:45:53 by mboniato          #+#    #+#             */
-/*   Updated: 2026/12/08 18:52:08 by mboniato         ###   ########.fr       */
+/*   Updated: 2026/12/08 19:13:41 by mboniato         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,22 +62,22 @@ void	expand_points(t_vec2 *minPoint, t_vec2 *maxPoint, t_vec2 *directions, int d
 }
 int		count_obstacles(char **input, int sizeX, int sizeY, char c_obstacle)
 {
-	int	index1;
-	int	index2;
+	int	indexX;
+	int	indexY;
 	int	numObstacles;
 
-	index1 = 0;
+	indexY = 0;
 	numObstacles = 0;
-	while (index1 < sizeX)
+	while (indexY < sizeY)
 	{
-		index2 = 0;
-		while (index2 < sizeY)
+		indexX = 0;
+		while (indexX < sizeX)
 		{
-			if (input[index1][index2] == c_obstacle)
+			if (input[indexY][indexX] == c_obstacle)
 				numObstacles++;
-			index2 += 1;
+			indexX += 1;
 		}
-		index1 += 1;
+		indexY += 1;
 	}
 	return (numObstacles);
 }
@@ -107,24 +107,24 @@ void	parse_obstacles(char **input, int sizeX, int sizeY, char c_obstacle, t_vec2
 }
 void	write_output(char **str, int sizeX, int sizeY, t_vec2 minPos, t_vec2 maxPos, char c_out)
 {
-	int		index1;
-	int		index2;
+	int		indexX;
+	int		indexY;
 	char	c;
 
-	index1 = 0;
-	while (index1 < sizeX)
+	indexY = 0;
+	while (indexY < sizeY)
 	{
-		index2 = 0;
-		while (index2 < sizeY)
+		indexX = 0;
+		while (indexX < sizeX)
 		{
-			c = str[index1][index2];
-			if (is_point_in_square(minPos, maxPos, (t_vec2){index1, index2}))	
+			c = str[indexY][indexX];
+			if (is_point_in_square(minPos, maxPos, (t_vec2){indexX, indexY}))	
 				c = c_out;
 			write(1, &c, 1);
-			index2 += 1;
+			indexX += 1;
 		}
 		write(1, "\n", 1);
-		index1 += 1;
+		indexY += 1;
 	}
 }
 
@@ -159,7 +159,7 @@ void	calculate(char **input, int sizeX, int sizeY, char *chars)
 	parse_obstacles(input, sizeX, sizeY, chars[1], obstacles);
 	minPoint = (t_vec2){obstacles[currentObstacle].x + directions[currentDirection].x, obstacles[currentObstacle].y + directions[currentDirection].y};
 	maxPoint = minPoint;
-	while (currentObstacle < numObstacles - 1)
+	while (currentObstacle < numObstacles)
 	{
 		if (currentDirection >= 4)
 		{
@@ -188,6 +188,11 @@ void	calculate(char **input, int sizeX, int sizeY, char *chars)
 				if (tempDirection < 0)
 					tempDirection = 3;
 				expand_points(&minPoint, &maxPoint, &*directions, tempDirection);
+				if (does_collide(minPoint, maxPoint, sizeX, sizeY, obstacles, numObstacles))
+				{
+					minPoint = previous[0];
+					maxPoint = previous[1];
+				}
 			}
 			expandMode = 0;
 		}
@@ -234,15 +239,15 @@ int main(void)
 	char chars[] = {'.', 'o', 'x'};
 	char *input[] = {
 		"..........",
-		"..........",
-		"..........",
-		"..........",
-		"..........",
-		"..........",
-		"...o.....o",
+		"..o.......",
+		"......oo..",
+		"......o...",
 		"..........",
 		"....o.....",
-		".........."
+		"o.........",
+		"..........",
+		"...o......",
+		"...o......"
 	};
 
 	calculate(input, 10, 10, chars);
