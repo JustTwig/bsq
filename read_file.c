@@ -15,7 +15,6 @@
 #include <stdio.h>
 #include <unistd.h>
 
-
 typedef struct s_map_data
 {
     int row_count;
@@ -44,25 +43,142 @@ int is_printable(char c)
     }
     return 0;
 }
+
+int allocate_grid(t_map_data *map)
+{
+    int i;
+
+    i = 0;
+    if ((size_t)map->row_count > ((size_t) - 1) / sizeof(char *))
+        return 0;
+    map->grid = malloc(sizeof(char *) * map->row_count);
+    if (map->grid == NULL)
+        return 0;
+    while (i < map->row_count)
+    {
+        map->grid[i] = malloc(sizeof(char) * (map->row_length + 1));
+        if (map->grid[i] == NULL)
+        {
+            i--;
+            while (i >= 0)
+            {
+                free(map->grid[i]);
+                i--;
+            }
+            free(map->grid);
+            map->grid = NULL;
+            return 0;
+        }
+        i++;
+    }
+    return 1;
+}
+
+void populate_grid(char *str, t_map_data *map)
+{
+    int row;
+    size_t column;
+    size_t i;
+
+
+    row = 0;
+    column = 0;
+    i = map->start_index;
+    while (row < map->row_count)
+    {
+        while (column < map->row_length)
+        {
+            map->grid[row][column] = str[i];
+            i++;
+            column++;
+        }
+        map->grid[row][column] = '\0';
+        i++;
+        row++;
+        column = 0;
+    }
+}
+
+void free_grid(t_map_data *map)
+{
+    int last_row;
+    if (map->grid == NULL)
+        return ;
+    last_row = map->row_count - 1;
+    while (last_row >= 0)
+    {
+        free(map->grid[last_row]);
+        last_row--;
+    }
+    free (map->grid);
+    map->grid = NULL;
+}
+
+void print_grid(t_map_data *map)
+{
+    int row;
+
+    row = 0;
+    while (row < map->row_count) 
+    {
+        write(1, map->grid[row], map->row_length);
+        write(1, "\n", 1);
+        row++;
+    }
+}
 // call get_header first to get the start index
 int get_row_length(char *str, size_t len, t_map_data *map)
 {
     size_t i;
 
     i = 0;
-    while ((len - map->start_index) > i && str[map->start_index + i] != '\n')
+    while (i < len - map->start_index && str[map->start_index + i] != '\n')
     {
         i++;
     }
-    if (i == len || i == 0)
+    if ((len - map->start_index) == i || i == 0)
         return 0;
     map->row_length = i;
     return 1;
 }
 
+int validate_map(char *str, size_t len, t_map_data *map)
+{
+    size_t i;
+    size_t columns;
+    int total_rows;
+
+    i = map->start_index;
+    columns = 0;
+    total_rows = 0;
+    while (i < len)
+    {
+        if (total_rows >= map->row_count)
+            return 0;
+
+        if (str[i] == '\n')
+        {
+            if (columns != map->row_length)
+                return 0;
+            total_rows++;
+            columns = 0;
+        }
+        else if (str[i] == map->empty || str[i] == map->obstacle)
+        {
+            if (columns >= map->row_length)
+                return 0;
+            columns++;
+        }
+        else
+            return 0;
+        i++;
+    }
+    if (total_rows == map->row_count && columns == 0)
+        return 1;
+    return 0;
+}
 int get_header(char *str, size_t len, t_map_data *map)
 {
-    int was_seen[256] = {0};
     size_t i;
     size_t j;
     int number_of_rows = 0;
@@ -129,7 +245,6 @@ char* read_file (char *file_name, size_t *out_len)
     n = read(file, buffer, sizeof(buffer));
     if (n < 0)
     {
-        write(1, "Error\n", 6);
         free(str);
         close(file);
         return NULL;
@@ -188,5 +303,51 @@ char* read_file (char *file_name, size_t *out_len)
     close(file);
     *out_len = len;
     return str;
+}
+
+int file_oprations_fully_complete(char *str, size_t len, t_map_data *map)
+{
+        if (!get_header(str, len, map) || !get_row_length(str, len, map))
+        {
+            free(str);
+            return 0;
+        }
+        if (!validate_map(str, len, map) || !allocate_grid(map))
+        {
+            free(str);
+            return 0;
+        }
+        return 1;
+}
+
+int process_one_file(char *file_name)
+{
+    char *str;
+    size_t len;
+    t_map_data map;
+    map.grid = NULL;
+
+    str = read_file(file_name, &len);
+    if (str == NULL)
+        return 0;
+    if (!file_oprations_fully_complete(str, len, &map))
+        return 0;
+    populate_grid(str, &map);
+    free(str);
+    print_grid(&map);
+    free_grid(&map);
+    return 1;
+}
+
+int main (int argc, char *argv[])
+{
+    if (argc != 2)
+        return 1;
+    if (!process_one_file(argv[1]))
+    {
+        write(1, "map error\n", 10);
+        return 1;
+    }
+    return (0);
 }
 
