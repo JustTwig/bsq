@@ -28,7 +28,7 @@ int	main(int argc, char *argv[])
 		{
 			if (!process_one_file(argv[i]))
 				write(1, "map error\n", 10);
-			if (argc > 2)
+			if (i < argc - 1)
 				write(1, "\n", 1);
 			i++;
 		}

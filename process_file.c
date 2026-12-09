@@ -41,6 +41,11 @@ int	process_fd(int file)
 		return (0);
 	populate_grid(str, &map);
 	free(str);
+	if (!find_the_biggest_square(&map))
+	{
+		free_grid(&map);
+		return (0);
+	}
 	print_grid(&map);
 	free_grid(&map);
 	return (1);

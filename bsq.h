@@ -27,6 +27,19 @@ typedef struct s_map_data
 	char	**grid;
 }	t_map_data;
 
+typedef struct s_coordinate
+{
+	int		row;
+	size_t	column;
+	int		size;
+}	t_coordinate;
+
+typedef struct s_solution_rows
+{
+	int	*prev;
+	int	*cur;
+}	t_rows;
+
 int		is_digit(char c);
 int		is_printable(char c);
 void	free_partial_grid(t_map_data *map, int allocated_rows);
@@ -47,4 +60,11 @@ char	*read_open_data(int file, size_t *out_len);
 int		file_operations_fully_complete(char *str, size_t len, t_map_data *map);
 int		process_fd(int file);
 int		process_one_file(char *file_name);
+int		min(int first, int second, int third);
+void	add_square_to_map(t_map_data *map, int row, size_t column, int size);
+void	swap_rows(t_rows *rows);
+int		*allocate_row(t_map_data *map);
+void	calc_row(t_map_data *map, t_rows *rows, int i, t_coordinate *biggest);
+int		find_the_biggest_square(t_map_data *map);
+
 #endif
